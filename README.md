@@ -41,7 +41,7 @@ Built from source rather than pulled, because upstream publishes no image this p
 | ------------- | ------------------------------------------------------------------------ |
 | Image         | Built from `Dockerfile` — a Rust build stage, then a slim Debian runtime |
 | Architectures | x86_64, aarch64                                                          |
-| Command       | `./nostr-rs-relay --db /usr/src/app/db`                                  |
+| Command       | `./nostr-rs-relay --config config.toml --db /usr/src/app/db`             |
 
 | Subcontainer         | Purpose                                       |
 | -------------------- | --------------------------------------------- |
@@ -49,7 +49,7 @@ Built from source rather than pulled, because upstream publishes no image this p
 
 **The build is pinned to a release tag _and_ the commit that tag points to**, and the build fails outright if they ever disagree. That guards against a re-pointed tag silently changing what ships. Upstream develops on SourceHut; the build clones GitHub's faithful mirror, which has identical commit hashes and is more reliable to clone from.
 
-The runtime stage deliberately mirrors upstream's own Dockerfile — same working directory, same `appuser`, same database path, same relative config path — so the image contract this package's code depends on stays upstream's rather than becoming a local invention. The command is in exec form so StartOS's SIGTERM reaches the relay directly instead of a shell wrapper.
+The runtime stage deliberately mirrors upstream's own Dockerfile — same working directory, same `appuser`, same database path, same relative config path — so the image contract this package's code depends on stays upstream's rather than becoming a local invention. The command is in exec form so StartOS's SIGTERM reaches the relay directly instead of a shell wrapper. Passing `--config` disables upstream's fallback to defaults on a configuration error.
 
 One oneshot, `chown`, hands the working directory to `appuser` before the daemon starts, since StartOS creates volumes root-owned.
 
@@ -169,10 +169,10 @@ The relay binds quickly, so a failure means it did not start — most often a `c
 
 ## Backups and Restore
 
-Two volumes are copied wholesale — `sdk.Backups.ofVolumes('db', 'config')`. No dump step and nothing excluded.
+The `db` and `config` volumes are copied without a dump step.
 
 - **Included:** the whole event database, and `config.toml` with the relay's identity and every restriction.
-- **Not included:** the unused `main` volume.
+- **Not included:** the unused `main` volume, and any `config.toml.unparseable-*` copy the SDK set aside of a config it couldn't parse.
 - **Size:** the event database is the whole of it, and a busy public relay's grows without bound — there is no retention policy here to trim it.
 - **Restore:** complete, and no task is raised. Check `relay_url` afterwards: it is yours rather than derived, so a restore onto a differently-addressed server keeps advertising the old address until you change it.
 
