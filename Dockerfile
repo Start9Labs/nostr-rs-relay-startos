@@ -66,4 +66,5 @@ ENV RUST_LOG=info,nostr_rs_relay=info \
 # Exec form so StartOS's stop signal (SIGTERM) reaches the relay directly
 # instead of a /bin/sh wrapper. WORKDIR stays ${APP} so the relay finds
 # ./config.toml; --db points at the mounted data volume.
-CMD ["./nostr-rs-relay", "--db", "/usr/src/app/db"]
+# Explicit config disables the relay's fallback to open publishing.
+CMD ["./nostr-rs-relay", "--config", "config.toml", "--db", "/usr/src/app/db"]

@@ -12,13 +12,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const mounts = sdk.Mounts.of()
     .mountVolume({
-      volumeId: 'db',
+      volume: sdk.volumes.db,
       subpath: null,
       mountpoint: `${appPath}/db`,
       readonly: false,
     })
     .mountVolume({
-      volumeId: 'config',
+      volume: sdk.volumes.config,
       subpath: 'config.toml',
       mountpoint: `${appPath}/config.toml`,
       type: 'file',

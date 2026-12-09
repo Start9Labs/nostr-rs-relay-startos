@@ -25,7 +25,7 @@ All four actions live under the **Configure** group and can be run whether the r
 
 - **General Information** — set the relay's display **Name**, **Description**, **Admin Pubkey** (Nostr hex, not npub — use [damus.io/key/](https://damus.io/key/) to convert), **Admin Contact URI** (e.g. `mailto:you@example.com`), and the **External Address** that the relay advertises to clients. These fields are what other Nostr clients see when they query your relay for its NIP-11 information.
 - **Permitted Events** — choose between **Permit all event types** (default), a **whitelist** of allowed Nostr event kinds, or a **blacklist** of prohibited ones. Event kinds are the numeric NIP types (see the [NIP event-kinds list](https://github.com/nostr-protocol/nips#event-kinds)).
-- **Restrict Access** — run this to turn your relay into a private or partially-private relay:
+- **Restrict Access** — limit who can publish, not who can read events:
   - **Verified Users (NIP-05)** — `disabled` (default), `enabled` (require NIP-05 to publish), or `passive` (verify but don't block). Optionally restrict to a **whitelist** or **blacklist** of NIP-05 domains, and tune verification expiration, refresh frequency, and max consecutive failures.
   - **Authorized Pubkeys** — a whitelist of hex pubkeys allowed to publish. Leave empty to permit all pubkeys.
 - **Set Data Limits** — tune the relay's throughput and resource caps: messages per second (server-wide), subscriptions per minute (per connection), max blocking threads, max event / websocket message / websocket frame sizes, broadcast buffer, and event-persist buffer.
