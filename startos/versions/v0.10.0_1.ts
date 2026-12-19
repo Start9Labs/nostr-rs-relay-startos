@@ -1,9 +1,19 @@
-import { IMPOSSIBLE, VersionInfo, YAML } from '@start9labs/start-sdk'
+import {
+  getDataVersion,
+  IMPOSSIBLE,
+  overlaps,
+  VersionInfo,
+  VersionRange,
+  YAML,
+} from '@start9labs/start-sdk'
 import { execFile } from 'child_process'
 import { readdir, readFile } from 'fs/promises'
 import { promisify } from 'util'
 import { configToml } from '../fileModels/config.toml'
 import { sdk } from '../sdk'
+
+// The 0.9.0:1 development builds still wrote the database to main.
+const legacyDataVersions = VersionRange.parse('<=0.9.0:0 || =0.9.0:1')
 
 export const v_0_10_0_1 = VersionInfo.of({
   version: '0.10.0:1',
@@ -16,6 +26,11 @@ export const v_0_10_0_1 = VersionInfo.of({
   },
   migrations: {
     up: async ({ effects }) => {
+      const dataVersion = await getDataVersion(effects)
+      if (!dataVersion || overlaps(dataVersion, legacyDataVersions.not())) {
+        return
+      }
+
       const { main, db } = sdk.volumes
 
       // get old config.yaml
