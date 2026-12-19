@@ -2,6 +2,7 @@ import { IMPOSSIBLE, VersionInfo, YAML } from '@start9labs/start-sdk'
 import { execFile } from 'child_process'
 import { readdir, readFile, rm } from 'fs/promises'
 import { join } from 'path'
+import { promisify } from 'util'
 import { configToml } from '../fileModels/config.toml'
 
 export const v_0_10_0_1 = VersionInfo.of({
@@ -37,14 +38,16 @@ export const v_0_10_0_1 = VersionInfo.of({
       if (configYaml) {
         const relayType = configYaml['relay-type']
 
-        // srv
-        await new Promise((res, rej) => {
-          execFile(
-            'sh',
-            ['-c', `mv ${mainVol}/data/* /media/startos/volumes/db`],
-            (err) => (err ? rej(err) : res(null)),
-          )
-        }).catch(console.error)
+        // 0.3.5 kept nostr.db and its -wal/-shm files at the top of main
+        const dbFiles = (await readdir(mainVol)).filter((entry) =>
+          entry.startsWith('nostr.db'),
+        )
+        if (dbFiles.length) {
+          await promisify(execFile)('mv', [
+            ...dbFiles.map((entry) => join(mainVol, entry)),
+            '/media/startos/volumes/db',
+          ])
+        }
 
         const old = relayType
           ? relayType.type === 'private'
