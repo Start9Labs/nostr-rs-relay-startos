@@ -1,9 +1,9 @@
 import { IMPOSSIBLE, VersionInfo, YAML } from '@start9labs/start-sdk'
 import { execFile } from 'child_process'
-import { readdir, readFile, rm } from 'fs/promises'
-import { join } from 'path'
+import { readdir, readFile } from 'fs/promises'
 import { promisify } from 'util'
 import { configToml } from '../fileModels/config.toml'
+import { sdk } from '../sdk'
 
 export const v_0_10_0_1 = VersionInfo.of({
   version: '0.10.0:1',
@@ -16,7 +16,7 @@ export const v_0_10_0_1 = VersionInfo.of({
   },
   migrations: {
     up: async ({ effects }) => {
-      const mainVol = '/media/startos/volumes/main'
+      const { main, db } = sdk.volumes
 
       // get old config.yaml
       const configYaml:
@@ -31,24 +31,26 @@ export const v_0_10_0_1 = VersionInfo.of({
             }
           }
         | undefined = await readFile(
-        '/media/startos/volumes/main/start9/config.yaml',
+        main.subpath('start9/config.yaml'),
         'utf-8',
-      ).then(YAML.parse, () => undefined)
+      ).then(YAML.parse, (error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error
+        return undefined
+      })
+
+      // 0.3.5 kept nostr.db and its -wal/-shm files at the top of main
+      const dbFiles = (await readdir(main.path)).filter((entry) =>
+        /^nostr\.db(?:-|$)/.test(entry),
+      )
+      if (dbFiles.length) {
+        await promisify(execFile)('mv', [
+          ...dbFiles.map((entry) => main.subpath(entry)),
+          db.path,
+        ])
+      }
 
       if (configYaml) {
         const relayType = configYaml['relay-type']
-
-        // 0.3.5 kept nostr.db and its -wal/-shm files at the top of main
-        const dbFiles = (await readdir(mainVol)).filter((entry) =>
-          entry.startsWith('nostr.db'),
-        )
-        if (dbFiles.length) {
-          await promisify(execFile)('mv', [
-            ...dbFiles.map((entry) => join(mainVol, entry)),
-            '/media/startos/volumes/db',
-          ])
-        }
-
         const old = relayType
           ? relayType.type === 'private'
             ? {
@@ -67,14 +69,6 @@ export const v_0_10_0_1 = VersionInfo.of({
           : {}
 
         await configToml.merge(effects, old)
-
-        // clear old main vol
-        const entries = await readdir(mainVol)
-        await Promise.all(
-          entries.map((entry) =>
-            rm(join(mainVol, entry), { recursive: true }).catch(console.error),
-          ),
-        )
       }
     },
     down: IMPOSSIBLE,
